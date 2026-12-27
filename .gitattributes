@@ -1,0 +1,10 @@
+# 下で指定していないファイルは一切変換しない。
+# mesg.msg、rogue.txt、readme134.txt は Shift_JIS/CRLF のまま保持する
+# （mesg.msg は、ゲームが Shift_JIS/CRLF として読む）。
+*       -text
+
+# ソース・リソース・説明書 (UTF-8/LF)
+*.c     text eol=lf
+*.h     text eol=lf
+*.rc    text eol=lf
+*.md    text eol=lf
