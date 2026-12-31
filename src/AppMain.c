@@ -582,6 +582,13 @@ LRESULT CALLBACK WinProc(HWND hWnd,UINT msg,WPARAM wp,LPARAM lp)
 
 			EndPaint(hWnd,&ps);
 		}break;
+	/* 自分で描くのは、持ち物のメニューの一番上に出す名前だけ */
+	case WM_MEASUREITEM:
+		measure_menu_title((MEASUREITEMSTRUCT *)lp);
+		return TRUE;
+	case WM_DRAWITEM:
+		draw_menu_title((DRAWITEMSTRUCT *)lp);
+		return TRUE;
 
 /**** 作成・破棄系 ****/
 	case WM_CLOSE:

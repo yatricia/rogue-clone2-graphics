@@ -17,7 +17,7 @@
 
 /* 名前とバージョン。変えるときは、Resource.rcのバージョン情報とREADME.mdも合わせる。
  * APP_VERSIONの行は、dist.batも読んでzipのファイル名に使う */
-#define APP_VERSION "1.00"
+#define APP_VERSION "1.01"
 #define APP_NAME "Rogue Clone II 画像版 " APP_VERSION
 
 /* Windows */
@@ -628,6 +628,8 @@ void next_pack_page();
 void draw_pack(HDC hDC,RECT *rc,int x,int y);
 short pack_at(int x,int y);
 short pack_menu(short letter);
+void measure_menu_title(MEASUREITEMSTRUCT *mis);
+void draw_menu_title(DRAWITEMSTRUCT *dis);
 void mix_colors();
 void make_scroll_titles();
 void get_desc(register object *obj,register char *desc,boolean capitalized);

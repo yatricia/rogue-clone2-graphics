@@ -282,6 +282,85 @@ static const struct {
 	{ 'd', ALL_OBJECTS,	-1, "落とす\td" }
 };
 
+/* 記号がletterの持ち物の名前を、メニューの一番上に出す。どれをクリックしたのか
+ * わかるようにするためのもので、選ぶことはできない。
+ *
+ * 普通の行にすると、選べなくてもマウスを重ねたときに色が変わってしまう。
+ * 色が変わらない区切り線として足し、名前はdraw_menu_title()で描く。
+ */
+static void add_menu_title(HMENU menu, short letter)
+{
+	int i;
+
+	for (i = 0; i < pack_lines && pack_line[i].key != letter; i++)
+		;
+	if (i == pack_lines)
+		return;
+
+	AppendMenu(menu, MF_OWNERDRAW | MF_SEPARATOR, 0, pack_line[i].text);
+	AppendMenu(menu, MF_SEPARATOR, 0, NULL);
+}
+
+/* メニューの文字と同じフォントを作る。使い終わったらDeleteObject()で消す */
+static HFONT create_menu_font()
+{
+	NONCLIENTMETRICS ncm;
+
+	ncm.cbSize = sizeof(ncm);
+	if (!SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0))
+		return NULL;
+	return CreateFontIndirect(&ncm.lfMenuFont);
+}
+
+/* メニューの名前の行を描き、その大きさをsizeに入れる。rcがNULLなら大きさを調べるだけ */
+static void put_menu_title(HDC hDC, const char *text, RECT *rc, SIZE *size)
+{
+	WCHAR wide[sizeof(pack_line[0].text)];
+	HFONT font = create_menu_font();
+	HGDIOBJ old = font ? SelectObject(hDC, font) : NULL;
+	int len;
+
+	/* メニューのフォントはSJIS用とは限らないので、Unicodeにして描く */
+	len = MultiByteToWideChar(932, 0, text, -1, wide, sizeof(wide) / sizeof(wide[0])) - 1;
+	if (len < 0)
+		len = 0;
+
+	GetTextExtentPoint32W(hDC, wide, len, size);
+	if (rc) {
+		SetBkMode(hDC, TRANSPARENT);
+		SetTextColor(hDC, GetSysColor(COLOR_MENUTEXT));
+		/* ほかの行は左にチェックの印の幅が空いているので、それに揃える */
+		TextOutW(hDC, rc->left + GetSystemMetrics(SM_CXMENUCHECK),
+			rc->top + (rc->bottom - rc->top - size->cy) / 2, wide, len);
+	}
+
+	if (font) {
+		SelectObject(hDC, old);
+		DeleteObject(font);
+	}
+}
+
+/* WM_MEASUREITEM: メニューの名前の行の大きさを答える */
+void measure_menu_title(MEASUREITEMSTRUCT *mis)
+{
+	HDC hDC = GetDC(NULL);
+	SIZE size = { 0, 0 };
+
+	put_menu_title(hDC, (const char *) mis->itemData, NULL, &size);
+	ReleaseDC(NULL, hDC);
+	mis->itemWidth = size.cx + GetSystemMetrics(SM_CXMENUCHECK);
+	mis->itemHeight = size.cy + 6;
+}
+
+/* WM_DRAWITEM: メニューの名前の行を描く */
+void draw_menu_title(DRAWITEMSTRUCT *dis)
+{
+	SIZE size = { 0, 0 };
+
+	if (dis->itemAction & ODA_DRAWENTIRE)
+		put_menu_title(dis->hDC, (const char *) dis->itemData, &dis->rcItem, &size);
+}
+
 /* 記号がletterの持ち物に使えるコマンドを、マウスの位置にメニューで出す。
  * 選ばれたコマンドの文字を返し、そのコマンドの対象をletterにする。選ばれなければ0。
  * letterがFLOOR_KEYなら足元の物で、拾うことだけができる。
@@ -296,6 +375,7 @@ short pack_menu(short letter)
 	if ((!obj && letter != FLOOR_KEY) || !(menu = CreatePopupMenu()))
 		return 0;
 
+	add_menu_title(menu, letter);
 	if (letter == FLOOR_KEY) {
 		AppendMenu(menu, MF_STRING, FLOOR_KEY, "拾う\t,");
 	} else {
@@ -311,7 +391,8 @@ short pack_menu(short letter)
 	}
 
 	GetCursorPos(&pt);
-	sel = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY, pt.x, pt.y, 0, hWnd, NULL);
+	/* 名前の行を描くメッセージがhWndに届くように、TPM_NONOTIFYは付けない */
+	sel = TrackPopupMenu(menu, TPM_RETURNCMD, pt.x, pt.y, 0, hWnd, NULL);
 	DestroyMenu(menu);
 
 	if (!sel || letter == FLOOR_KEY)	/* 拾うコマンドは、対象を尋ねない */
