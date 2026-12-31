@@ -492,7 +492,7 @@ object *monster;
 #endif
 		do {
 			mvaddch(row, col, '~' | TILE_FLAG);
-			refresh();
+			show_flying();
 			get_closer(&row, &col, rogue.row, rogue.col);
 		} while ((row != rogue.row) || (col != rogue.col));
 		standend();
@@ -500,7 +500,7 @@ object *monster;
 		get_closer(&row, &col, rogue.row, rogue.col);
 		do {
 			mvaddch(row, col, colored(get_dungeon_char(row, col)));
-			refresh();
+			show_flying();
 			get_closer(&row, &col, rogue.row, rogue.col);
 		} while ((row != rogue.row) || (col != rogue.col));
 	}

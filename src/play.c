@@ -362,6 +362,7 @@ void help()
 	clrtoeol();		/* by Yasha */
 	print_stats(STAT_ALL);	/* by Yasha */
 #endif
+	put_hunger();
 	refresh();
 }
 
@@ -596,6 +597,7 @@ void options()
 		}
 		set_opts(optbuf);
 	}
+	put_hunger();
 	refresh();
 }
 

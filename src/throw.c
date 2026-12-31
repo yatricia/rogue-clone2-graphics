@@ -139,10 +139,13 @@ short *row, *col;
 			mvaddch(orow, ocol, colored(get_dungeon_char(orow, ocol)));
 		}
 		if (rogue_can_see(*row, *col)) {
-			if (!(dungeon[*row][*col] & MONSTER)) {
+			/* 道具に化けた怪物は素通りするので、本物の道具と同じように上に描く */
+			if (!(dungeon[*row][*col] & MONSTER) || imitating(*row, *col)) {
 				mvaddch(*row, *col, colored(ch));
+				show_flying();
+			} else {
+				refresh();
 			}
-			refresh();
 		}
 		orow = *row; ocol = *col;
 		if (dungeon[*row][*col] & MONSTER) {

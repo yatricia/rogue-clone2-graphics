@@ -253,8 +253,8 @@ short row, col;
 	if (mon_can_go(monster, rogue.row, rogue.col)) {
 		n = mvinch(monster->row, monster->col);
 		if (n >= 'A' && n <= 'Z') {	/* 見えないモンスターは動きも見せない */
-			slide_attack(monster->row, monster->col, rogue.row, rogue.col,
-				monster->trail_char);
+			/* trail_charを渡すと、下の品物などが見えて元の版より有利になる */
+			slide_attack(monster->row, monster->col, rogue.row, rogue.col, 0);
 		}
 		mon_hit(monster, (char *) 0, 0);
 		return;

@@ -289,6 +289,7 @@ char *fname;
 
 	msg_cleared = 0;
 	ring_stats(0);
+	put_hunger();
 	fclose(fp);
 
 	if ((!wizard) && !md_df(fname)) {

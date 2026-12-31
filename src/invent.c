@@ -45,6 +45,41 @@ extern HWND hWnd;	/* windows */
 
 char descs[DROWS][DCOLS];	/* multi-purpose screen saver */
 
+/* windows: 未鑑定の物か。識別すると、get_desc()の名前が詳しくなる物をいう。
+ * 呼び名を付けただけの物も、まだ正体はわからないので未鑑定とする。
+ */
+static boolean is_unidentified(object *obj)
+{
+	struct id *id_table = get_id_table(obj);
+	boolean known;	/* 種類がわかっているか */
+
+	if (wizard || !id_table)	/* 食料や魔除けには、わからないことがない */
+		return 0;
+
+	known = (id_table[obj->which_kind].id_status == IDENTIFIED);
+	switch (obj->what_is) {
+	case SCROL:
+	case POTION:
+		return !known;
+	case RING:
+		/* 強さのある指輪のほかは、種類がわかればそれ以上のことはない */
+		if (known && obj->which_kind != DEXTERITY && obj->which_kind != ADD_STRENGTH)
+			return 0;
+		break;
+	}
+	return !obj->identified;	/* 武器と鎧の強さ、杖の残り回数、指輪の強さ */
+}
+
+/* windows: 持ち物の一覧に出す文字の色。未鑑定の物はYELLOW、そのうち
+ * 呼び名を付けた物はCYAN、ほかはWHITE
+ */
+static short name_color(object *obj)
+{
+	if (!is_unidentified(obj))
+		return WHITE;
+	return (get_id_table(obj)[obj->which_kind].id_status == CALLED) ? CYAN : YELLOW;
+}
+
 void inventory(pack, mask)
 object *pack;
 unsigned short mask;
@@ -53,6 +88,7 @@ unsigned short mask;
 	short i, j, maxlen, n;
 	short row, col;
 	char *p;
+	short colors[DROWS];	/* windows: 行の文字の色 */
 #ifdef JAPAN
 	char *msg = "  ＝スペースを押してください＝";
 	short len = 30;
@@ -80,10 +116,12 @@ nextpage:
 			get_desc(obj, p, 0);
 			if ((n = strlen(descs[i])) > maxlen)
 				maxlen = n;
+			colors[i] = name_color(obj);
 			i++;
 		}
 		obj = obj->next_object;
 	}
+	colors[i] = WHITE;
 	(void) strcpy(descs[i++], msg);
 
 	if (i == 0)
@@ -98,7 +136,13 @@ nextpage:
 			}
 			descs[row-1][j-col] = 0;
 		}
+#ifdef COLOR
+		color(colors[row]);
+#endif
 		mvaddstr(row, col, descs[row]);
+#ifdef COLOR
+		color(WHITE);
+#endif
 		clrtoeol();
 	}
 	popup_text(0);
@@ -151,6 +195,7 @@ static struct {
 	char key;		/* 持ち物の記号かFLOOR_KEY */
 	char icon;		/* 絵にする文字 */
 	boolean used;	/* 装備しているか */
+	short color;	/* 文字の色。name_color()の値 */
 	char text[DCOLS+8];
 	RECT rc;		/* 画面に描いた場所 */
 } pack_line[PACK_LINES];
@@ -169,6 +214,7 @@ void update_pack()
 		pack_line[pack_lines].key = (char) obj->ichar;
 		pack_line[pack_lines].icon = get_mask_char(obj->what_is);
 		pack_line[pack_lines].used = (obj->in_use_flags & BEING_USED) ? 1 : 0;
+		pack_line[pack_lines].color = name_color(obj);
 		p = pack_line[pack_lines].text;
 		*p++ = (char) obj->ichar;
 		*p++ = Protected(obj)? '}': ')';
@@ -182,6 +228,7 @@ void update_pack()
 		pack_line[pack_lines].key = FLOOR_KEY;
 		pack_line[pack_lines].icon = get_mask_char(obj->what_is);
 		pack_line[pack_lines].used = 0;
+		pack_line[pack_lines].color = name_color(obj);
 		p = pack_line[pack_lines].text;
 		strcpy(p, "足元：");
 		get_desc(obj, p + strlen(p), 0);
@@ -233,7 +280,11 @@ void draw_pack(HDC hDC, RECT *rc, int x, int y)
 		pack_line[i].rc = r;
 
 		draw_tile(hDC, r.left, r.top + (h - tile_size) / 2, pack_line[i].icon);
-		SetTextColor(hDC, pack_line[i].used ? RGB(255,255,255) : RGB(176,176,176));
+		/* 未鑑定の物の色は、状態の行の空腹などと同じ表から取る。ほかは、装備している物を明るくする */
+		if (pack_line[i].color != WHITE)
+			SetTextColor(hDC, attr_fg[pack_line[i].color]);
+		else
+			SetTextColor(hDC, pack_line[i].used ? RGB(255,255,255) : RGB(176,176,176));
 		ExtTextOut(hDC, r.left + tile_size + x, r.top + (h - y) / 2, ETO_CLIPPED,
 			&r, pack_line[i].text, strlen(pack_line[i].text), NULL);
 	}

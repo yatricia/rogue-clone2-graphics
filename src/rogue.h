@@ -17,7 +17,7 @@
 
 /* 名前とバージョン。変えるときは、Resource.rcのバージョン情報とREADME.mdも合わせる。
  * APP_VERSIONの行は、dist.batも読んでzipのファイル名に使う */
-#define APP_VERSION "1.01"
+#define APP_VERSION "1.02"
 #define APP_NAME "Rogue Clone II 画像版 " APP_VERSION
 
 /* Windows */
@@ -573,6 +573,7 @@ void touch(register int row,short bcol,short ecol);
 void refresh();
 void refreshw();
 void slide_attack(short row,short col,short to_row,short to_col,short under);
+void show_flying();
 int screen_width(int x);
 int screen_height(int y);
 void wrefresh(WINDOW *scr);
@@ -701,6 +702,7 @@ short input_line(int row,int col,char *insert,char *buf,int ch);
 short do_input_line(boolean is_msg,int row,int col,char *prompt,char *insert,char *buf,char *if_cancelled,boolean add_blank,boolean do_echo,int first_ch);
 short rgetchar();
 void print_stats(register char stat_mask);
+void put_hunger();
 void pad(char *s,short n);
 void save_screen();
 void sound_bell();

@@ -537,8 +537,26 @@ register char stat_mask;
 		pad(buf, 11);
 	}
 	if (stat_mask & STAT_HUNGER) {
+		put_hunger();
+	}
+	refresh();
+}
+
+/* windows: 状態の行に、空腹は黄色、それより重い飢餓と瀕死は赤で書く。refresh()はしない。
+ *
+ * ヘルプから戻ったときやロードしたときは、状態の行が文字だけで書き戻されて
+ * 色が消えるので、そのあとにも呼ぶ。
+ */
+void put_hunger()
+{
+	int row = DROWS - 1;
+
+#ifdef COLOR
+	color(strcmp(hunger_str, mesg[71]) ? RED : YELLOW);
+#endif
 #ifdef JAPAN
 #ifdef CURSES
+	{
 /*#ifdef COLOR*/
 #if defined(COLOR) || defined(JAPAN)	/* short when kanji by Yasha */
 		extern short terminal[DROWS][DCOLS];
@@ -547,18 +565,19 @@ register char stat_mask;
 #endif
 		terminal[row][75] = '\0';	/* magic cookie (by Yasha) */
 /*		terminal[row][75] = ' ';*/	/* magic cookie */
-#endif
-		mvaddstr(row, 75, hunger_str);
-		clrtoeol();
-#else
-		mvaddstr(row, 73, hunger_str);
-		clrtoeol();
-#endif
-#if defined(JAPAN) && !defined(CURSES)
-		strncpy(hunger_buffer, hunger_str, 4);	/* by Yasha */
-#endif
 	}
-	refresh();
+#endif
+	mvaddstr(row, 75, hunger_str);
+#else
+	mvaddstr(row, 73, hunger_str);
+#endif
+#ifdef COLOR
+	color(WHITE);
+#endif
+	clrtoeol();
+#if defined(JAPAN) && !defined(CURSES)
+	strncpy(hunger_buffer, hunger_str, 4);	/* by Yasha */
+#endif
 }
 
 #if defined(JAPAN) && !defined(CURSES)

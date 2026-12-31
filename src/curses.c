@@ -241,6 +241,18 @@ static int base_tile(short row,short col)
 	return lit ? '.' : ' ';
 }
 
+/* 絵の透けるところに描く地形。0なら、base_tile()だけを敷く。
+ * 怪物の下の階段とわなは、見たことがあっても描かない。元の版では怪物に隠れて見えないため。
+ */
+static int ground_tile(short row,short col)
+{
+	int ch = map_buffer[row][col] & NOCOLOR;
+	int ground = ground_buffer[row][col];
+
+	if(ch >= 'A' && ch <= 'Z' && (ground == '%' || ground == '^')) return 0;
+	return ground;
+}
+
 #ifdef COLOR
 void addch(ch)
 register int ch;
@@ -337,6 +349,32 @@ int screen_height(int y)
 	return max(tile_size*DCOLS*9/16, y*DROWS);
 }
 
+#define BAR_HP 160	/* 体力のバーが、画面の幅いっぱいになる最大体力 */
+
+/* rcの左端から、最大体力に応じた長さのバーを描く。残りの体力が緑、減った分が赤。
+ * 最大体力がBAR_HPを超えたら長さは変えず、緑と赤の割合だけを合わせる。
+ * 白い文字を重ねるので、どちらも暗めの色にする。
+ */
+static void draw_hp_bar(HDC hDC,RECT *rc)
+{
+	HBRUSH hBrush;
+	RECT bar = *rc;
+	int most = max(rogue.hp_max,1);
+	int hp = min(max(rogue.hp_current,0),most);
+	int len = (rc->right-rc->left)*min(most,BAR_HP)/BAR_HP;
+
+	bar.right = bar.left+len*hp/most;
+	hBrush = CreateSolidBrush(RGB(0,128,0));
+	FillRect(hDC,&bar,hBrush);
+	DeleteObject(hBrush);
+
+	bar.left = bar.right;
+	bar.right = rc->left+len;
+	hBrush = CreateSolidBrush(RGB(176,0,0));
+	FillRect(hDC,&bar,hBrush);
+	DeleteObject(hBrush);
+}
+
 /* row行の文章のうち印がflagsのものを、0桁目の左上を(left,top)として描く */
 static void draw_row(HDC hDC,int row,int flags,int left,int top,int x,int y)
 {
@@ -346,8 +384,8 @@ static void draw_row(HDC hDC,int row,int flags,int left,int top,int x,int y)
 
 	rc.top=top; rc.bottom=top+y;
 
-	/* 文章が重なるところは、先にまとめてマップを消しておく(イタリック対応) */
-	for(j=0;j<DCOLS;j++)
+	/* マップに重ねる文章は、先にまとめて下を消しておく(イタリック対応) */
+	for(j=0;j<DCOLS && (flags & TEXT_RIGHT);j++)
 		if((buffer[row][j] & (TEXT_FLAG|TEXT_RIGHT)) == flags)
 		{
 			rc.left=left+x*j; rc.right=rc.left+x;
@@ -471,7 +509,7 @@ void refresh()
 					if(base == '#' && !ground_buffer[i][j]) ground_buffer[i][j] = '#';
 					draw_map_tile(hDC,left+tile_size*j,tile_size*(i-MIN_ROW),
 						((i==slide_row && j==slide_col) ? slide_under : map_buffer[i][j]) & NOCOLOR,
-						ground_buffer[i][j],base);
+						ground_tile((short)i,(short)j),base);
 				}
 			if(slide_row)
 				draw_sprite(hDC,left+tile_size*slide_col+slide_x,tile_size*(slide_row-MIN_ROW)+slide_y,
@@ -481,6 +519,17 @@ void refresh()
 			top = tile_size*(DROWS-2);
 			SelectObject(hDC,GetStockObject(DKGRAY_BRUSH));
 			PatBlt(hDC,0,top,width,1,PATCOPY);
+
+			/* 状態の背景に体力のバー */
+			rc.left = 0; rc.right = width;
+			rc.top = top+1; rc.bottom = top+GAP+y+GAP-1;
+			draw_hp_bar(hDC,&rc);
+
+			/* 色の付いた文字(空腹など)は、バーの色に重なると読みにくいので、下を黒くする */
+			for(j=0;j<DCOLS;j++)
+				if(buffer[DROWS-1][j] & ALLCOLOR)
+					PatBlt(hDC,GAP+x*j,top+GAP,x,y,BLACKNESS);
+
 			draw_row(hDC,DROWS-1,TEXT_FLAG,GAP,top+GAP,x,y);
 
 			/* 同じ行の右端に経過ターン数。文字が大きくて状態と重なるなら出さない */
@@ -550,18 +599,30 @@ void refreshw()
 	refresh();
 }
 
+/* アニメーションの間に押されたキーとクリックを捨てる */
+static void drop_input()
+{
+	MSG msg;
+
+	while(PeekMessage(&msg,NULL,WM_KEYFIRST,WM_KEYLAST,PM_REMOVE)) ;
+	while(PeekMessage(&msg,NULL,WM_LBUTTONDOWN,WM_LBUTTONDOWN,PM_REMOVE)) ;	/* クリックはスペースの代わり */
+}
+
 #define SLIDE_MS 120	/* 攻撃の動きにかける時間(ミリ秒) */
 
 /* 攻撃の動き。(row,col)の絵を、隣の(to_row,to_col)の方へ半マス動かして戻す。
- * underは、絵の下にあるものの文字。その間に押されたキーは捨てる。
+ * underは、絵の下にあるものの文字。0なら、止まっているときに透けて見える地形だけを描き、
+ * 下に品物や階段、わながあってもわからないようにする。その間に押されたキーは捨てる。
  */
 void slide_attack(short row,short col,short to_row,short to_col,short under)
 {
 	DWORD start,t;
-	MSG msg;
 	int n;
 
 	if(reset) return;	/* セーブデータを読み込むところに戻っている途中 */
+
+	if(!under) under = (short)ground_tile(row,col);
+	if(!under) under = (short)base_tile(row,col);
 
 	slide_row = row;
 	slide_col = col;
@@ -579,9 +640,21 @@ void slide_attack(short row,short col,short to_row,short to_col,short under)
 
 	slide_row = 0;
 	refreshw();
+	drop_input();
+}
 
-	while(PeekMessage(&msg,NULL,WM_KEYFIRST,WM_KEYLAST,PM_REMOVE)) ;
-	while(PeekMessage(&msg,NULL,WM_LBUTTONDOWN,WM_LBUTTONDOWN,PM_REMOVE)) ;	/* クリックはスペースの代わり */
+#define FLY_MS 20	/* 飛んでいる物を1マスごとに見せる時間(ミリ秒) */
+
+/* 飛んでいる物を1マス描くたびに呼ぶ。画面に出して、見えるように少し待つ。
+ * その間に押されたキーは捨てる。
+ */
+void show_flying()
+{
+	refresh();
+	if(reset) return;	/* slide_attack()と同じ */
+
+	Sleep(FLY_MS);
+	drop_input();
 }
 
 
