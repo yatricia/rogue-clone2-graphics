@@ -53,6 +53,7 @@ boolean flame;
 	}
 
 	if (!rand_percent(hit_chance)) {
+		play_sound(SOUND_MISS);
 		if (!fight_monster) {
 			sprintf(hit_message + strlen(hit_message),
 			mesg[18], (other ? other: mn));
@@ -61,6 +62,7 @@ boolean flame;
 		}
 		return;
 	}
+	play_sound(SOUND_HURT);
 	if (!fight_monster) {
 		sprintf(hit_message + strlen(hit_message),
 		mesg[19], (other? other:mn), (other? mesg[20]:mesg[21]));
@@ -114,12 +116,14 @@ boolean force_hit;
 			hit_chance *= 2;
 		}
 		if (!rand_percent(hit_chance)) {
+			play_sound(SOUND_MISS);
 			if (!fight_monster) {
 				sprintf(hit_message, mesg[22],
 					nick_name);
 			}
 			goto RET;
 		}
+		play_sound(SOUND_HIT);
 		damage = get_weapon_damage(rogue.weapon);
 		if (wizard) {
 			damage *= 3;
@@ -258,6 +262,7 @@ short damage;
 		dungeon[row][col] &= ~MONSTER;
 		mvaddch(row, col, colored(get_dungeon_char(row, col)));
 
+		play_sound(SOUND_KILL);
 		fight_monster = 0;
 		cough_up(monster);
 		mn = mon_name(monster);

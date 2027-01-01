@@ -17,7 +17,7 @@
 
 /* 名前とバージョン。変えるときは、Resource.rcのバージョン情報とREADME.mdも合わせる。
  * APP_VERSIONの行は、dist.batも読んでzipのファイル名に使う */
-#define APP_VERSION "1.02"
+#define APP_VERSION "1.03"
 #define APP_NAME "Rogue Clone II 画像版 " APP_VERSION
 
 /* Windows */
@@ -550,6 +550,23 @@ extern long turns;
 #define RESET_LOAD   1	/* セーブデータを読み込む */
 #define RESET_REPLAY 2	/* 新しいゲームを始める */
 
+/* 効果音の番号。sound.cのファイル名の表と同じ順に並べる */
+enum {
+	SOUND_HIT, SOUND_MISS, SOUND_KILL, SOUND_HURT,
+	SOUND_THROW, SOUND_ZAP, SOUND_FLAME,
+	SOUND_PICKUP, SOUND_GOLD,
+	SOUND_DRINK, SOUND_READ, SOUND_EAT, SOUND_EQUIP,
+	SOUND_STAIRS, SOUND_LEVELUP,
+	SOUND_TRAP, SOUND_TELEPORT,
+	SOUND_SEARCH, SOUND_FOUND,
+	SOUND_HUNGRY, SOUND_DEATH, SOUND_WIN,
+	SOUNDS		/* 音の数 */
+};
+
+#define SOUND_VOLUMES 4	/* 音量の段階の数。0から順に、なし、小、中、大 */
+
+extern int sound_volume;
+
 #ifndef ORIGINAL
 extern char org_dir[], *game_dir;
 #endif
@@ -574,6 +591,7 @@ void refresh();
 void refreshw();
 void slide_attack(short row,short col,short to_row,short to_col,short under);
 void show_flying();
+void show_helpless();
 int screen_width(int x);
 int screen_height(int y);
 void wrefresh(WINDOW *scr);
@@ -904,8 +922,14 @@ boolean m_confuse(object *monster);
 boolean flame_broil(object *monster);
 void get_closer(short *row,short *col,short trow,short tcol);
 
+/* sound */
+void set_sound_volume(int level);
+void play_sound(int id);
+
 /* throw */
 void throw();
+void throw_again();
+void clear_last_throw();
 boolean throw_at_monster(object *monster,object *weapon);
 object *get_thrown_at_monster(object *obj,short dir,short *row,short *col);
 void flop_weapon(object* weapon,short row,short col);

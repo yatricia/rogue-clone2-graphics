@@ -159,6 +159,7 @@ LOAD:
 		clear_messages();
 		clear_ground();
 		clear_ending();
+		clear_last_throw();
 		hit_message[0] = 0;
 		trap_door = 0;
 		new_level_message = 0;
@@ -348,6 +349,12 @@ int read_mesg(char *strmesg)
 	return 0;
 }
 
+/* 効果音のメニューで、今の音量に印を付ける */
+static void check_sound_menu()
+{
+	CheckMenuRadioItem(GetMenu(hWnd),IDM_SOUND0,IDM_SOUND3,IDM_SOUND0+sound_volume,MF_BYCOMMAND);
+}
+
 int loadINI()
 {
 	HDC hDC;
@@ -404,11 +411,16 @@ int loadINI()
 		SetWindowPos(hWnd,HWND_TOP,rcWin.left,rcWin.top,0,0,SWP_NOSIZE);
 	}
 
+	set_sound_volume(GetPrivateProfileInt("CONFIG","SOUND",2,strini)); /* 初回は「中」 */
+	check_sound_menu();
+
 	return 0;
 }
 
 int saveINI()
 {
+	char str[16];
+
 	if(!IsZoomed(hWnd)&&!IsIconic(hWnd))
 	{
 		RECT rcWin;
@@ -420,6 +432,9 @@ int saveINI()
 
 	WritePrivateProfileString("CONFIG","MESG",strmesg,strini);
 	WritePrivateProfileString("CONFIG","NAME",strdefname,strini);
+
+	sprintf(str,"%d",sound_volume);
+	WritePrivateProfileString("CONFIG","SOUND",str,strini);
 
 	return 0;
 }
@@ -525,6 +540,15 @@ LRESULT CALLBACK WinProc(HWND hWnd,UINT msg,WPARAM wp,LPARAM lp)
 						InvalidateRect(hWnd,0,1);
 					}
 				}break;
+
+			case IDM_SOUND0:
+			case IDM_SOUND1:
+			case IDM_SOUND2:
+			case IDM_SOUND3:
+				set_sound_volume(LOWORD(wp)-IDM_SOUND0);
+				check_sound_menu();
+				play_sound(SOUND_GOLD);	/* 大きさがわかるように、試しに鳴らす */
+				break;
 
 			case IDM_CONFIG:	DialogBox(hInst,MAKEINTRESOURCE(IDD_CONFIG ),hWnd,(DLGPROC)DlgProc_Config ); break;
 			case IDM_VERSION:	DialogBox(hInst,MAKEINTRESOURCE(IDD_VERSION),hWnd,(DLGPROC)DlgProc_Version); break;

@@ -76,6 +76,7 @@ void quaff()
 		message(mesg[233], 0);
 		return;
 	}
+	play_sound(SOUND_DRINK);
 	switch(obj->which_kind) {
 		case INCREASE_STRENGTH:
 			message(mesg[234], 0);
@@ -314,6 +315,7 @@ void read_scroll()
 		message(mesg[247], 0);
 		return;
 	}
+	play_sound(SOUND_READ);
 	switch(obj->which_kind) {
 		case SCARE_MONSTER:
 			message(mesg[248], 0);
@@ -628,6 +630,7 @@ void eat()
 		message(mesg[264], 0);
 		return;
 	}
+	play_sound(SOUND_EAT);
 	if ((obj->which_kind == FRUIT) || rand_percent(60)) {
 		moves = get_rand(900, 1100);
 		if (obj->which_kind == RATION) {
@@ -689,6 +692,7 @@ void hold_monster()
 void tele()
 {
 	block_repeat();	/* わなや指輪で飛ばされたときは、メッセージが出ない */
+	play_sound(SOUND_TELEPORT);
 	mvaddch(rogue.row, rogue.col, colored(get_dungeon_char(rogue.row, rogue.col)));
 
 	if (cur_room >= 0) {
@@ -763,15 +767,14 @@ void take_a_nap()
 	short i;
 
 	i = get_rand(2, 5);
-	md_sleep(1);
 
 	while (i--) {
 		mv_mons();
+		show_helpless();
 	}
 	if (reset) {	/* 眠っている間に死んで、別のゲームを始める */
 		return;
 	}
-	md_sleep(1);
 	message(you_can_move_again, 0);
 }
 

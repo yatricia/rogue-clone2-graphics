@@ -54,6 +54,7 @@ short row, col;
 		message(mesg[228], 1);
 		return;
 	}
+	play_sound(SOUND_TRAP);
 	switch(t) {
 	case TRAP_DOOR:
 		trap_door = 1;
@@ -178,6 +179,7 @@ boolean is_auto;
 {
 	short s, i, j, row, col, t;
 	short shown = 0, found = 0;
+	boolean noticed = 0;	/* 見つけたことが、画面かメッセージでわかった */
 	static boolean reg_search;
 
 	for (i = -1; i <= 1; i++) {
@@ -210,6 +212,11 @@ boolean is_auto;
 							mvaddch(row, col, colored(get_dungeon_char(row, col)));
 						}
 						shown++;
+						/* 目が見えないと、戸や通路は見つけても画面に出ないので知らせない */
+						if ((!blind) || (dungeon[row][col] & TRAP)) {
+							play_sound(SOUND_FOUND);
+							noticed = 1;
+						}
 						if (dungeon[row][col] & TRAP) {
 							t = trap_at(row, col);
 							message(trap_strings[t*2], 1);
@@ -217,9 +224,16 @@ boolean is_auto;
 					}
 				}
 				if (((shown == found) && (found > 0)) || interrupted) {
+					if ((!is_auto) && (!noticed) && (!interrupted)) {
+						play_sound(SOUND_SEARCH);
+					}
 					return;
 				}
 			}
+		}
+		/* 何も見つからなかった。回数を指定していても、最後に1度だけ鳴らす */
+		if ((!is_auto) && (!noticed) && (s == n-1)) {
+			play_sound(SOUND_SEARCH);
 		}
 		if ((!is_auto) && (reg_search = !reg_search)) {
 			(void) reg_move();

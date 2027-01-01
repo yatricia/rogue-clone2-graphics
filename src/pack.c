@@ -90,6 +90,7 @@ short *status;
 		return(0);
 	}
 	if (obj->what_is == GOLD) {
+		play_sound(SOUND_GOLD);
 		rogue.gold += obj->quantity;
 		dungeon[row][col] &= ~(OBJECT);
 		take_from_pack(obj, &level_objects);
@@ -100,6 +101,7 @@ short *status;
 		message(mesg[87], 1);
 		return(0);
 	}
+	play_sound(SOUND_PICKUP);
 	dungeon[row][col] &= ~(OBJECT);
 	take_from_pack(obj, &level_objects);
 	picked_quantity = obj->quantity;
@@ -317,6 +319,7 @@ void take_off()
 			message(curse_message, 0);
 		} else {
 			mv_aquatars();
+			play_sound(SOUND_EQUIP);
 			obj = rogue.armor;
 			unwear(rogue.armor);
 #ifdef JAPAN
@@ -358,6 +361,7 @@ void wear()
 		message(mesg[99], 0);
 		return;
 	}
+	play_sound(SOUND_EQUIP);
 	obj->identified = 1;
 #ifdef JAPAN
 	get_desc(obj, desc, 0);
@@ -417,6 +421,7 @@ void wield()
 	if (obj->in_use_flags & BEING_WIELDED) {
 		message(mesg[106], 0);
 	} else {
+		play_sound(SOUND_EQUIP);
 		unwield(rogue.weapon);
 #ifdef JAPAN
 		get_desc(obj, desc, 0);

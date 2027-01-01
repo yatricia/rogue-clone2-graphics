@@ -70,6 +70,7 @@ void put_on_ring()
 		message(mesg[165], 0);
 		return;
 	}
+	play_sound(SOUND_EQUIP);
 	do_put_on(ring, (ch == 'l')? 1: 0);
 	ring_stats(1);
 	check_message();
@@ -137,6 +138,7 @@ void remove_ring()
 		if (ring->is_cursed) {
 			message(curse_message, 0);
 		} else {
+			play_sound(SOUND_EQUIP);
 			un_put_on(ring);
 #ifdef JAPAN
 			get_desc(ring, buf, 0);

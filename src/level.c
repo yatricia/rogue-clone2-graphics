@@ -739,7 +739,8 @@ boolean promotion;
 			sprintf(mbuf, mesg[53], i);
 #endif
 			message(mbuf, 0);
-			if (promotion) {
+			if (promotion) {	/* 0なのは、怪物にレベルを下げられたあと */
+				play_sound(SOUND_LEVELUP);
 				hp = hp_raise();
 				rogue.hp_current += hp;
 				rogue.hp_max += hp;

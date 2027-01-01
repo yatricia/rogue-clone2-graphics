@@ -76,6 +76,13 @@ BEGIN
     END
     MENUITEM "設定(&C)",                    IDM_CONFIG
     MENUITEM "フォント設定(&F)",            IDM_FONTDIALOG
+    POPUP "効果音(&E)"
+    BEGIN
+        MENUITEM "なし(&N)",                    IDM_SOUND0
+        MENUITEM "小(&S)",                      IDM_SOUND1
+        MENUITEM "中(&M)",                      IDM_SOUND2
+        MENUITEM "大(&L)",                      IDM_SOUND3
+    END
 END
 
 
@@ -100,8 +107,8 @@ END
 //
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,0,2,0
- PRODUCTVERSION 1,0,2,0
+ FILEVERSION 1,0,3,0
+ PRODUCTVERSION 1,0,3,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x29L
@@ -119,14 +126,14 @@ BEGIN
             VALUE "Comments", "\0"
             VALUE "CompanyName", " \0"
             VALUE "FileDescription", "Rogue Clone II for Win32 画像版\0"
-            VALUE "FileVersion", "1.02\0"
+            VALUE "FileVersion", "1.03\0"
             VALUE "InternalName", " \0"
             VALUE "LegalCopyright", "画像版 Copyright (C) 2026 yatricia\0"
             VALUE "LegalTrademarks", " \0"
             VALUE "OriginalFilename", "Rogue.exe\0"
             VALUE "PrivateBuild", "0\0"
             VALUE "ProductName", "Rogue Clone II for Win32 画像版\0"
-            VALUE "ProductVersion", "1.02\0"
+            VALUE "ProductVersion", "1.03\0"
             VALUE "SpecialBuild", "0\0"
         END
     END

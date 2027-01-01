@@ -16,12 +16,17 @@ extern short cur_room;
 extern char *curse_message;
 extern char hit_message[];
 
+/* 最後に投げた物の記号と種類、投げた方角。まだ何も投げていなければ、記号は0 */
+static short last_letter = 0, last_dir;
+static unsigned short last_what, last_kind;
+
+static void throw_object(object *weapon, short dir);
+
 void throw()
 {
 	short wch;
 	object *weapon;
-	short dir, row, col;
-	object *monster;
+	short dir;
 
 	dir = get_direction();
 	if (dir == CANCEL) {
@@ -36,10 +41,49 @@ void throw()
 		message(mesg[211], 0);
 		return;
 	}
+	throw_object(weapon, dir);
+}
+
+/* 最後に投げた物を、何も尋ねずに、同じ方角へもう一度投げる */
+void throw_again()
+{
+	object *weapon;
+
+	block_repeat();	/* 質問が出ないので、押しっぱなしで投げ続けないように */
+
+	if (!last_letter) {
+		message("まだ何も投げていない。", 0);
+		return;
+	}
+	/* 投げ切ったあとで別の物を拾うと、同じ記号が付くことがあるので、種類も確かめる */
+	weapon = get_letter_object(last_letter);
+	if (!weapon || weapon->what_is != last_what || weapon->which_kind != last_kind) {
+		message(mesg[211], 0);
+		return;
+	}
+	throw_object(weapon, last_dir);
+}
+
+/* 前のゲームで投げた物を忘れる */
+void clear_last_throw()
+{
+	last_letter = 0;
+}
+
+static void throw_object(object *weapon, short dir)
+{
+	short row, col;
+	object *monster;
+
 	if ((weapon->in_use_flags & BEING_USED) && weapon->is_cursed) {
 		message(curse_message, 0);
 		return;
 	}
+	last_letter = weapon->ichar;
+	last_what = weapon->what_is;
+	last_kind = weapon->which_kind;
+	last_dir = dir;
+
 	row = rogue.row; col = rogue.col;
 
 	if ((weapon->in_use_flags & BEING_WIELDED) && (weapon->quantity <= 1)) {
@@ -51,6 +95,7 @@ void throw()
 	} else if (weapon->in_use_flags & ON_EITHER_HAND) {
 		un_put_on(weapon);
 	}
+	play_sound(SOUND_THROW);
 	monster = get_thrown_at_monster(weapon, dir, &row, &col);
 	mvaddch(rogue.row, rogue.col, colored(rogue.fchar));
 	refresh();
@@ -97,9 +142,12 @@ object *monster, *weapon;
 	weapon->quantity = t;
 
 	if (!rand_percent(hit_chance)) {
+		play_sound(SOUND_MISS);
 		(void) strcat(hit_message, mesg[213]);
 		return(0);
 	}
+	/* mon_damage()で鳴らすと、投げた水薬が毒だったときだけ音がして、種類がわかってしまう */
+	play_sound(SOUND_HIT);
 	(void) strcat(hit_message, mesg[214]);
 	if ((weapon->what_is == WAND) && rand_percent(75)) {
 		zap_monster(monster, weapon->which_kind);

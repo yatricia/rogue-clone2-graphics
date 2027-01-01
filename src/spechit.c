@@ -92,9 +92,10 @@ object *monster;
 		n = get_rand(4, 8);
 		for (i = 0; i < n; i++) {
 			mv_mons();
+			show_helpless();
 		}
 		if (rand_percent(freeze_percent)) {
-			for (i = 0; i < 50; i++) {
+			for (i = 0; i < 50; i++) {	/* 長すぎるので、ここでは待たない */
 				mv_mons();
 			}
 			killed_by((object *)0, HYPOTHERMIA);
@@ -481,6 +482,7 @@ object *monster;
 		((row > 7) || (col > 7))) {
 		return(0);
 	}
+	play_sound(SOUND_FLAME);
 	if ((!blind) && (!rogue_is_around(monster->row, monster->col))) {
 		row = monster->row;
 		col = monster->col;

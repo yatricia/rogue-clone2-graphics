@@ -43,6 +43,8 @@ void zapp()
 		message(mesg[280], 0);
 		return;
 	}
+	/* 回数が切れた杖と役に立たない杖は同じメッセージなので、音でも区別が付かないようにする */
+	play_sound(SOUND_ZAP);
 	if (wand->class <= 0) {
 		message(mesg[281], 0);
 	} else {

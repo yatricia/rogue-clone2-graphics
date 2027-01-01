@@ -133,11 +133,13 @@ CH:
 			break;
 		case '>':
 			if (drop_check()) {
+				play_sound(SOUND_STAIRS);
 				return;
 			}
 			break;
 		case '<':
 			if (check_up()) {
+				play_sound(SOUND_STAIRS);
 				return;
 			}
 			break;
@@ -171,6 +173,9 @@ CH:
 			break;
 		case 't':
 			throw();
+			break;
+		case 'A':
+			throw_again();
 			break;
 		case 'v':
 message("Rogue-clone: Version II. (Tim Stoehr was here), tektronix!zeus!tims ", 0);
@@ -311,7 +316,7 @@ mesg[116], mesg[117], mesg[118], mesg[119], mesg[120], mesg[121],
 mesg[122], mesg[123], mesg[124], mesg[125], mesg[126], mesg[127],
 mesg[128], mesg[129], mesg[130], mesg[131], mesg[132], mesg[133],
 mesg[134], mesg[135], mesg[136], mesg[137],
-"",
+"A\t\t最後に投げた物を、同じ方角へもう一度投げる",	/* 画像版。mesg.msgは元の版のままにする */
 #ifdef JAPAN
 "＝スペースを押してください＝",
 #else

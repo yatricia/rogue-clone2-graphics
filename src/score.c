@@ -114,6 +114,7 @@ short other;
 	md_ignore_signals();
 
 	if (other != QUIT) {
+		play_sound(SOUND_DEATH);
 		rogue.gold = ((rogue.gold * 9) / 10);
 	}
 	ending = 1;
@@ -380,6 +381,7 @@ void win()
 	};
 #endif
 
+	play_sound(SOUND_WIN);
 	ending = 1;
 	end_reason = WIN;
 

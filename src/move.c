@@ -369,17 +369,20 @@ boolean messages_only;
 	static short move_left_cou = 0;		/* Yasha */
 
 	if (rogue.moves_left == HUNGRY) {
+		play_sound(SOUND_HUNGRY);
 		(void) strcpy(hunger_str, mesg[71]);
 		message(mesg[72], 0);
 		print_stats(STAT_HUNGER);
 	}
 	if (rogue.moves_left == WEAK) {
+		play_sound(SOUND_HUNGRY);
 		(void) strcpy(hunger_str, mesg[73]);
 		message(mesg[74], 1);
 		print_stats(STAT_HUNGER);
 	}
 	if (rogue.moves_left <= FAINT) {
 		if (rogue.moves_left == FAINT) {
+			play_sound(SOUND_HUNGRY);
 			(void) strcpy(hunger_str, mesg[75]);
 			message(mesg[76], 1);
 			print_stats(STAT_HUNGER);
@@ -394,6 +397,7 @@ boolean messages_only;
 			for (i = 0; i < n; i++) {
 				if (coin_toss()) {
 					mv_mons();
+					show_helpless();
 				}
 			}
 			message(you_can_move_again, 1);
@@ -434,7 +438,10 @@ boolean messages_only;
 	return(fainted);
 }
 
-long turns = 0;		/* 表示用の経過ターン数。セーブデータには入れていない */
+/* 状態の行の印を動かすための経過ターン数。空腹や状態異常の残りを正確に数えられて
+ * しまうので、数値では見せない。セーブデータには入れていない
+ */
+long turns = 0;
 
 boolean reg_move()
 {

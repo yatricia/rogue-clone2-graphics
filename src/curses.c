@@ -349,7 +349,7 @@ int screen_height(int y)
 	return max(tile_size*DCOLS*9/16, y*DROWS);
 }
 
-#define BAR_HP 160	/* 体力のバーが、画面の幅いっぱいになる最大体力 */
+#define BAR_HP 160	/* 体力のバーが、右端まで届く最大体力 */
 
 /* rcの左端から、最大体力に応じた長さのバーを描く。残りの体力が緑、減った分が赤。
  * 最大体力がBAR_HPを超えたら長さは変えず、緑と赤の割合だけを合わせる。
@@ -373,6 +373,30 @@ static void draw_hp_bar(HDC hDC,RECT *rc)
 	hBrush = CreateSolidBrush(RGB(176,0,0));
 	FillRect(hDC,&bar,hBrush);
 	DeleteObject(hBrush);
+}
+
+/* ターンが進んでいることを示す印を、(left,top)から縦横sizeの中に描く。
+ * 3×3のマスの外周を、明るいマスが1ターンに1つずつ時計回りに進む。
+ */
+static void draw_spinner(HDC hDC,int left,int top,int size)
+{
+	static const char col[8] = {0,1,2,2,2,1,0,0};
+	static const char row[8] = {0,0,0,1,2,2,2,1};
+	RECT rc;
+	int i;
+	int gap = max(size/8,1);
+	int cell = max((size-gap*2)/3,1);
+
+	/* 割り切れない分は、中央に寄せる */
+	left += (size-cell*3-gap*2)/2;
+	top  += (size-cell*3-gap*2)/2;
+
+	for(i=0;i<8;i++)
+	{
+		rc.left = left+(cell+gap)*col[i]; rc.right  = rc.left+cell;
+		rc.top  = top +(cell+gap)*row[i]; rc.bottom = rc.top+cell;
+		FillRect(hDC,&rc,(HBRUSH)GetStockObject(i == turns%8 ? WHITE_BRUSH : DKGRAY_BRUSH));
+	}
 }
 
 /* row行の文章のうち印がflagsのものを、0桁目の左上を(left,top)として描く */
@@ -520,9 +544,18 @@ void refresh()
 			SelectObject(hDC,GetStockObject(DKGRAY_BRUSH));
 			PatBlt(hDC,0,top,width,1,PATCOPY);
 
-			/* 状態の背景に体力のバー */
 			rc.left = 0; rc.right = width;
 			rc.top = top+1; rc.bottom = top+GAP+y+GAP-1;
+
+			/* 右端にターンの印。文字が大きくて状態と重なるなら出さない */
+			left = width-GAP-y;
+			if(left >= GAP+x*DCOLS)
+			{
+				draw_spinner(hDC,left,top+GAP,y);
+				rc.right = left-GAP;	/* バーは印の手前まで */
+			}
+
+			/* 状態の背景に体力のバー */
 			draw_hp_bar(hDC,&rc);
 
 			/* 色の付いた文字(空腹など)は、バーの色に重なると読みにくいので、下を黒くする */
@@ -531,15 +564,6 @@ void refresh()
 					PatBlt(hDC,GAP+x*j,top+GAP,x,y,BLACKNESS);
 
 			draw_row(hDC,DROWS-1,TEXT_FLAG,GAP,top+GAP,x,y);
-
-			/* 同じ行の右端に経過ターン数。文字が大きくて状態と重なるなら出さない */
-			j = sprintf(ask,"ターン:%6ld",turns);
-			left = width-GAP-x*j;
-			if(left >= GAP+x*DCOLS)
-			{
-				SetTextColor(hDC,RGB(255,255,255));
-				TextOut(hDC,left,top+GAP,ask,j);
-			}
 
 			/* 残りの左半分にメッセージと見えているもの、右半分に持ち物 */
 			top += GAP+y+GAP-1;
@@ -654,6 +678,20 @@ void show_flying()
 	if(reset) return;	/* slide_attack()と同じ */
 
 	Sleep(FLY_MS);
+	drop_input();
+}
+
+#define HELPLESS_MS 150	/* 動けない間の1ターンごとに待つ時間(ミリ秒) */
+
+/* 眠りや凍結、気絶で動けない間、怪物が1ターン動くたびに呼ぶ。画面に出して、
+ * 見えるように少し待つ。その間に押されたキーは捨てる。
+ */
+void show_helpless()
+{
+	refresh();
+	if(reset) return;	/* slide_attack()と同じ */
+
+	Sleep(HELPLESS_MS);
 	drop_input();
 }
 
